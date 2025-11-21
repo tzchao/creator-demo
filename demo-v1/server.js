@@ -5,7 +5,7 @@ const path = require('path');
 const PORT = 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
-const BASE_URL = 'https://perversive-latia-coevally.ngrok-free.dev';
+const BASE_URL = 'https://chreator.datail.ai';
 
 const server = http.createServer((req, res) => {
     console.log(`Request: ${req.method} ${req.url}`);
