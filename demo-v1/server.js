@@ -21,25 +21,56 @@ const server = http.createServer((req, res) => {
         return;
     }
 
-    // 1. 模拟 NFC 扫描 API
+    // 1. 模拟 NFC 扫描 API - 流式传输 (chunked)
     if (req.url === '/api/nfc-scan' && req.method === 'GET') {
         // 获取设备类型 Header
         const deviceType = req.headers['x-device-type'] || 'unknown';
         console.log(`[API] Device Type: ${deviceType}`);
 
-        // 模拟一点网络延迟 (300ms)
-        setTimeout(() => {
-            const responseData = {
-                advert: `${BASE_URL}/ad.mp3`,
-                content: `${BASE_URL}/rxq.mp3`,
-                deviceType: deviceType,
-                // 始终返回支付链接，方便后续多端接力
-                paymentUrl: `${BASE_URL}/payment-mock`
-            };
+        // 设置 chunked transfer encoding
+        res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Transfer-Encoding': 'chunked'
+        });
 
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(responseData));
-        }, 300);
+        // 准备完整响应数据
+        const responseData = {
+            advert: `${BASE_URL}/ad.mp3`,
+            content: `${BASE_URL}/rxq.mp3`,
+            deviceType: deviceType,
+            paymentUrl: `${BASE_URL}/payment-mock`
+        };
+
+        const jsonString = JSON.stringify(responseData);
+        
+        // 模拟流式发送：分块发送 JSON 数据
+        // 策略：先发送部分字段，再发送剩余部分
+        const chunks = [
+            '{"advert":"',
+            `${BASE_URL}/ad.mp3`,
+            '","content":"',
+            `${BASE_URL}/rxq.mp3`,
+            '","deviceType":"',
+            deviceType,
+            '","paymentUrl":"',
+            `${BASE_URL}/payment-mock`,
+            '"}'
+        ];
+
+        let chunkIndex = 0;
+        const sendChunk = () => {
+            if (chunkIndex < chunks.length) {
+                res.write(chunks[chunkIndex]);
+                chunkIndex++;
+                // 模拟网络延迟，每块间隔 50-100ms
+                setTimeout(sendChunk, 50 + Math.random() * 50);
+            } else {
+                res.end();
+            }
+        };
+
+        // 初始延迟 100ms 后开始发送
+        setTimeout(sendChunk, 100);
         return;
     }
 
